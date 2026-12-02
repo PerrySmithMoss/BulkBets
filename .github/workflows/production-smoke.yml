@@ -1,6 +1,10 @@
 name: Production smoke
 on:
   deployment_status:
+  workflow_run:
+    workflows: [BulkBets Pipeline]
+    branches: [master]
+    types: [completed]
   workflow_dispatch:
 
 permissions: {}
@@ -9,6 +13,11 @@ jobs:
   release:
     if: >-
       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master') ||
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_branch == 'master' &&
+       github.event.workflow_run.head_repository.full_name == github.repository &&
+       github.event.workflow_run.path == '.github/workflows/pipeline.yaml') ||
       (github.event.deployment_status.state == 'success' &&
        github.event.deployment.environment == 'Production' &&
        github.event.deployment.creator.login == 'vercel[bot]' &&
@@ -32,7 +41,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           EVENT_DEPLOYMENT: ${{ github.event.deployment.id }}
           EVENT_STATUS: ${{ github.event.deployment_status.id }}
-          EXPECTED_REVISION: ${{ github.event.deployment.sha || github.sha }}
+          EVENT_RUN: ${{ github.event.workflow_run.id }}
+          EXPECTED_REVISION: ${{ github.event.workflow_run.head_sha || github.event.deployment.sha || github.sha }}
           API_ENVIRONMENT: VPS Production
         run: |
           set -euo pipefail
@@ -72,6 +82,7 @@ jobs:
           [[ "$coordinates" =~ ^([1-9][0-9]*)/job/([1-9][0-9]*)$ ]]
           api_run=${BASH_REMATCH[1]}
           api_job=${BASH_REMATCH[2]}
+          if [[ "$GITHUB_EVENT_NAME" == workflow_run && "$api_run" != "$EVENT_RUN" ]]; then exit 0; fi
           gh api "$root/actions/runs/$api_run" |
             jq -e --arg sha "$EXPECTED_REVISION" '
               .head_sha == $sha and .head_branch == "master" and .path == ".github/workflows/pipeline.yaml" and
@@ -95,6 +106,8 @@ jobs:
   smoke:
     needs: release
     if: needs.release.outputs.sha != ''
+    outputs:
+      probe: ${{ steps.probe.outcome }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -109,6 +122,7 @@ jobs:
           node-version-file: .node-version
           package-manager-cache: false
       - name: Verify the running web and API release
+        id: probe
         env:
           DEPLOYMENT: ${{ needs.release.outputs.url }}
           REVISION: ${{ needs.release.outputs.sha }}
@@ -127,10 +141,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           CONTEXT: ${{ needs.release.outputs.context }}
           REVISION: ${{ needs.release.outputs.sha }}
-          RESULT: ${{ needs.smoke.result }}
+          JOB: ${{ needs.smoke.result }}
+          PROBE: ${{ needs.smoke.outputs.probe }}
         run: |
-          state=pending
-          case "$RESULT" in success|failure) state="$RESULT" ;; esac
+          case "$JOB/$PROBE" in
+            success/success|failure/failure) state="$PROBE" ;;
+            *) state=pending ;;
+          esac
           gh api --method POST "repos/$GITHUB_REPOSITORY/statuses/$REVISION" \
             -f context="$CONTEXT" -f state="$state" -f description="Public release smoke: $RESULT" \
             -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" >/dev/null

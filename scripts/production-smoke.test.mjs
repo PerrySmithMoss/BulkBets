@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { profile, verifyDeployment } from "./production-smoke.mjs";
@@ -15,6 +16,29 @@ test("the VPS deployment and smoke use a distinct environment from Vercel", () =
   assert.equal(apiEnvironment, "VPS Production");
   assert.ok(smoke.includes(`API_ENVIRONMENT: ${apiEnvironment}`));
   assert.ok(smoke.includes('github.event.deployment.environment == \'Production\''));
+  assert.ok(smoke.includes('workflows: [BulkBets Pipeline]'));
+  assert.ok(smoke.includes('"$api_run" != "$EVENT_RUN"'));
+});
+
+test("the hosted reporter publishes failure only for an actual failed probe", () => {
+  const workflow = readFileSync(new URL("../.github/workflows/production-smoke.yml", import.meta.url), "utf8");
+  const script = workflow.split("      - name: Record the result for this deployment\n")[1].split("        run: |\n")[1];
+  assert.ok(script);
+  const ghFixture = 'gh() { for arg in "$@"; do case "$arg" in state=*) printf "%s" "$arg" >&2;; esac; done; }\n';
+  for (const [JOB, PROBE, state] of [
+    ["success", "success", "success"],
+    ["failure", "failure", "failure"],
+    ["failure", "skipped", "pending"],
+    ["cancelled", "failure", "pending"],
+    ["failure", "", "pending"],
+  ]) {
+    const result = spawnSync("bash", ["-c", ghFixture + script], {
+      env: { ...process.env, JOB, PROBE },
+      encoding: "utf8",
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stderr, "state=" + state);
+  }
 });
 
 function responses(overrides = {}) {
