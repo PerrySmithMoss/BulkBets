@@ -48,7 +48,7 @@ trusted checksums before running the installer.
    `sudo sh deploy/restricted/install.sh /path/to/release.pub /path/to/artifacts`.
    Reuse the existing dedicated CI public key when upgrading. For a new
    installation, create a dedicated Ed25519 key and keep its private key in
-   the `production` environment as `BULKBETS_RELEASE_KEY`.
+   the master-only `VPS Production` environment as `BULKBETS_RELEASE_KEY`.
 2. Verify that the release account rejects `id`, `docker system dial-stdio`,
    SFTP, extra arguments and forwarding. Confirm root ownership of
    `/opt/bulkbets-release` and both executables in `/usr/local/libexec`.

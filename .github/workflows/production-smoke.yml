@@ -33,26 +33,28 @@ jobs:
           EVENT_DEPLOYMENT: ${{ github.event.deployment.id }}
           EVENT_STATUS: ${{ github.event.deployment_status.id }}
           EXPECTED_REVISION: ${{ github.event.deployment.sha || github.sha }}
+          API_ENVIRONMENT: VPS Production
         run: |
           set -euo pipefail
           root="repos/$GITHUB_REPOSITORY"
           production_sha=$(gh api "$root/git/ref/heads/production" --jq .object.sha)
           if [[ "$production_sha" != "$EXPECTED_REVISION" ]]; then exit 0; fi
           web=$(gh api "$root/deployments?environment=Production&per_page=100" --jq '[.[] | select(.environment == "Production")][0]')
-          api=$(gh api "$root/deployments?environment=production&per_page=100" --jq '[.[] | select(.environment == "production")][0]')
+          api=$(gh api --method GET "$root/deployments" -f environment="$API_ENVIRONMENT" -F per_page=100 |
+            jq -c --arg env "$API_ENVIRONMENT" 'first(.[] | select(.environment == $env))')
           if [[ -z "$web" || -z "$api" ]]; then exit 0; fi
           id=$(jq -er '.id' <<< "$web")
           api_id=$(jq -er '.id' <<< "$api")
           [[ "$id" =~ ^[1-9][0-9]*$ && "$api_id" =~ ^[1-9][0-9]*$ ]]
           if ! jq -e --arg sha "$EXPECTED_REVISION" '.environment == "Production" and .creator.login == "vercel[bot]" and .sha == $sha' <<< "$web" >/dev/null ||
-             ! jq -e --arg sha "$EXPECTED_REVISION" '.environment == "production" and .creator.login == "PerrySmithMoss" and .sha == $sha' <<< "$api" >/dev/null; then
+             ! jq -e --arg sha "$EXPECTED_REVISION" --arg env "$API_ENVIRONMENT" '.environment == $env and .creator.login == "PerrySmithMoss" and .sha == $sha' <<< "$api" >/dev/null; then
             exit 0
           fi
           web_status=$(gh api "$root/deployments/$id/statuses?per_page=1" --jq '.[0]')
           api_status=$(gh api "$root/deployments/$api_id/statuses?per_page=1" --jq '.[0]')
           if [[ -z "$web_status" || -z "$api_status" ]]; then exit 0; fi
           if ! jq -e '.environment == "Production" and .creator.login == "vercel[bot]" and .state == "success"' <<< "$web_status" >/dev/null ||
-             ! jq -e '.environment == "production" and .creator.login == "PerrySmithMoss" and .state == "success"' <<< "$api_status" >/dev/null; then
+             ! jq -e --arg env "$API_ENVIRONMENT" '.environment == $env and .creator.login == "PerrySmithMoss" and .state == "success"' <<< "$api_status" >/dev/null; then
             exit 0
           fi
           status_id=$(jq -er '.id' <<< "$web_status")

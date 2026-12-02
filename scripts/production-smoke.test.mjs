@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { profile, verifyDeployment } from "./production-smoke.mjs";
 
@@ -6,6 +7,15 @@ const revision = "a".repeat(40);
 const deployment = "https://bulkbets-fixture-perrysmithmoss-projects.vercel.app";
 const hostname = new URL(deployment).hostname;
 const healthBody = "A-OK!";
+
+test("the VPS deployment and smoke use a distinct environment from Vercel", () => {
+  const pipeline = readFileSync(new URL("../.github/workflows/pipeline.yaml", import.meta.url), "utf8");
+  const smoke = readFileSync(new URL("../.github/workflows/production-smoke.yml", import.meta.url), "utf8");
+  const apiEnvironment = pipeline.match(/^    environment: (.+)$/m)?.[1];
+  assert.equal(apiEnvironment, "VPS Production");
+  assert.ok(smoke.includes(`API_ENVIRONMENT: ${apiEnvironment}`));
+  assert.ok(smoke.includes('github.event.deployment.environment == \'Production\''));
+});
 
 function responses(overrides = {}) {
   return async (url, options) => {

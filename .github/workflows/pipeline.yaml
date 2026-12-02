@@ -183,7 +183,7 @@ jobs:
 
   deploy:
     needs: [build-and-push-image]
-    environment: production
+    environment: VPS Production
     runs-on: ubuntu-latest
     timeout-minutes: 35
     permissions:
@@ -198,7 +198,7 @@ jobs:
         run: |
           set -eu
           : "${VPS_IP:?Configure the VPS_IP repository secret}"
-          : "${BULKBETS_RELEASE_KEY:?Configure the BULKBETS_RELEASE_KEY production environment secret}"
+          : "${BULKBETS_RELEASE_KEY:?Configure BULKBETS_RELEASE_KEY in the VPS Production environment}"
           install -d -m 700 "$HOME/.ssh"
           umask 077
           printf '%s\n' "$BULKBETS_RELEASE_KEY" > "$RUNNER_TEMP/bulkbets-deploy-key"
