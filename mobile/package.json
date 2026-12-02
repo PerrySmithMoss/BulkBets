@@ -45,14 +45,24 @@
   },
   "overrides": {
     "@expo/cli@58.1.19": {
-      "glob": "14.0.4"
+      "glob": "14.0.6"
     },
     "@expo/fingerprint@0.21.9": {
-      "glob": "14.0.4",
-      "minimatch": "11.0.5"
+      "glob": "14.0.6",
+      "minimatch": "11.0.8"
     },
     "@typescript-eslint/typescript-estree@8.72.1": {
-      "minimatch": "11.0.5"
+      "minimatch": "11.0.8"
+    },
+    "cross-spawn@>=7.0.0 <7.1.0": "7.1.2",
+    "minimatch@>=7.4.0 <11.0.8": "11.0.8",
+    "glob@>=13.0.5 <=14.0.5": "14.0.6",
+    "node-forge@<=1.4.3": "1.4.4",
+    "terser@>=5.0.0 <=5.51.2": "5.51.3",
+    "ws@>=7.0.0 <7.5.14": "7.5.14",
+    "ws@>=8.0.0 <8.23.0": "8.23.0",
+    "expo": {
+      "glob": "14.0.6"
     }
   },
   "engines": {
