@@ -27,7 +27,9 @@ export const fetchShowById = async (id: number) => {
 
     if (error) {
       console.error(
-        `[fetchShowById] - error fetching show with id ${id}: `,
+        "[fetchShowById] - error fetching show with id",
+        id,
+        ":",
         String(error),
       );
       return { data: null, error: String(error) };
