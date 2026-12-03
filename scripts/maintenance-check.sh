@@ -13,6 +13,7 @@ cleanup() {
     done
   fi
   if [ -n "$api_pid" ]; then
+    kill -CONT "$api_pid" 2>/dev/null || true
     kill "$api_pid" 2>/dev/null || true
     wait "$api_pid" 2>/dev/null || true
   fi
@@ -85,4 +86,5 @@ done
 curl --fail --show-error --max-time 2 http://127.0.0.1:18080/api/v1/health >/dev/null
 
 cd "$root/web"
+export BULKBETS_FIXTURE_PG_SOCKET="$fixture" BULKBETS_FIXTURE_API_PID="$api_pid"
 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium ./node_modules/.bin/playwright test
