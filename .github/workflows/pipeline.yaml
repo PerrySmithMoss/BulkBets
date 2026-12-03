@@ -20,6 +20,9 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .node-version
@@ -87,6 +90,9 @@ jobs:
       BULKBETS_TEST_POSTGRES_IMAGE: postgres:17.11-bookworm
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .node-version
@@ -120,10 +126,25 @@ jobs:
             web/test-results
             web/playwright-report
 
+  maintenance-fixture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - run: docker build -f scripts/maintenance.Dockerfile -t bulkbets-maintenance-test:rm-0001 scripts
+      - name: Run the worker fixture gate on the exact candidate revision
+        run: |
+          git archive HEAD | docker run --rm --init -i --cap-drop=ALL --security-opt no-new-privileges \
+            --pids-limit 600 --memory 5g --shm-size 512m -e CI=true bulkbets-maintenance-test:rm-0001 \
+            /bin/sh -c 'set -e; test "$(id -u)" -ne 0; cd /tmp; mkdir app; cd app; tar xf -; sh scripts/maintenance-check.sh'
+
   build-and-push-image:
     # Every validated master push is a release, including fixes that unblock an
     # earlier failed deployment without changing the backend again.
-    needs: [e2e]
+    needs: [e2e, maintenance-fixture]
     if: >-
       github.ref == 'refs/heads/master' &&
       (github.event_name == 'push' || github.event_name == 'workflow_dispatch')

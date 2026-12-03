@@ -1,6 +1,8 @@
 import { test, expect } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
+import { readlinkSync } from "node:fs";
+import { join } from "node:path";
 import type { ShowDetailsResponse } from "../src/types/api/show/show-details-response";
 
 test("market directory includes complete line-ups in show-list order", async ({ request }) => {
@@ -308,6 +310,12 @@ test("password recovery redirects home after reset and rejects missing, expired 
 });
 
 function fixtureSQL(sql: string) {
+  const query = ["-U", "admin", "-d", "bulk_bets", "-v", "ON_ERROR_STOP=1", "-c", sql];
+  const socket = process.env.BULKBETS_FIXTURE_PG_SOCKET;
+  if (socket) {
+    execFileSync("psql", ["-X", "-h", socket, ...query]);
+    return;
+  }
   execFileSync("docker", [
     "compose",
     "-p",
@@ -318,14 +326,7 @@ function fixtureSQL(sql: string) {
     "-T",
     "db",
     "psql",
-    "-U",
-    "admin",
-    "-d",
-    "bulk_bets",
-    "-v",
-    "ON_ERROR_STOP=1",
-    "-c",
-    sql,
+    ...query,
   ]);
 }
 
@@ -396,6 +397,8 @@ test("show service failure displays a useful retry and recovers", async ({
   page,
   request,
 }) => {
+  const socket = process.env.BULKBETS_FIXTURE_PG_SOCKET;
+  const pid = Number(process.env.BULKBETS_FIXTURE_API_PID);
   const compose = (args: string[]) =>
     execFileSync("docker", [
       "compose",
@@ -405,14 +408,21 @@ test("show service failure displays a useful retry and recovers", async ({
       "../docker-compose.e2e.yaml",
       ...args,
     ]);
-  compose(["stop", "-t", "1", "api"]);
+  if (socket) {
+    expect(Number.isSafeInteger(pid) && pid > 1).toBe(true);
+    expect(readlinkSync(`/proc/${pid}/exe`)).toBe(join(socket, "api"));
+    process.kill(pid, "SIGSTOP");
+  } else {
+    compose(["stop", "-t", "1", "api"]);
+  }
   try {
     await page.goto("/");
     await expect(
       page.getByRole("heading", { name: "Shows are temporarily unavailable" }),
     ).toBeVisible();
   } finally {
-    execFileSync("docker", ["start", "bulkbets-e2e-api-1"]);
+    if (socket) process.kill(pid, "SIGCONT");
+    else execFileSync("docker", ["start", "bulkbets-e2e-api-1"]);
   }
   await expect
     .poll(async () => {

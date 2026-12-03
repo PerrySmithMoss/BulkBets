@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
@@ -35,22 +36,7 @@ try {
     "-v",
     "ON_ERROR_STOP=1",
     "-c",
-    "INSERT INTO user_balances (user_id, balance) SELECT id, 1000 FROM users WHERE email = 'admin@bulkbets.com' ON CONFLICT (user_id) DO UPDATE SET balance = 1000",
-  ]);
-  // Only the isolated test database gets future dates; the app never reopens historical markets.
-  compose([
-    "exec",
-    "-T",
-    "db",
-    "psql",
-    "-U",
-    "admin",
-    "-d",
-    "bulk_bets",
-    "-v",
-    "ON_ERROR_STOP=1",
-    "-c",
-    "UPDATE shows SET start_time = NOW() + INTERVAL '2 days', end_time = NOW() + INTERVAL '4 days', status = 'upcoming' WHERE id = 1; UPDATE divisions SET start_time = NOW() + INTERVAL '3 days', status = 'scheduled' WHERE show_id = 1;",
+    readFileSync(new URL("../../scripts/fixture-markets.sql", import.meta.url), "utf8"),
   ]);
   const test = spawnSync(
     "npx",
