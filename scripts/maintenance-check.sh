@@ -38,7 +38,7 @@ npm --prefix web run typecheck:tools
 npm --prefix web test
 npm --prefix mobile run lint
 npm --prefix mobile run typecheck
-npm --prefix mobile run export:native
+EXPO_PUBLIC_API_URL=https://bulkbets-api.perrysmithmoss.com/api/v1 npm --prefix mobile run export:native
 
 cd server
 go run golang.org/x/vuln/cmd/govulncheck@v1.9.0 ./...
