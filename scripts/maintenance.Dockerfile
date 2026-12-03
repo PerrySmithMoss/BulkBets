@@ -6,9 +6,10 @@ COPY --from=node /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
 COPY --from=go /usr/local/go /usr/local/go
 ENV PATH="/usr/local/go/bin:${PATH}"
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends chromium curl fonts-liberation gcc libc6-dev libatomic1 \
+    && apt-get install -y --no-install-recommends ca-certificates chromium curl fonts-liberation gcc libc6-dev libatomic1 \
     && rm -rf /var/lib/apt/lists/* \
     && ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
-    && ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx
+    && ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx \
+    && test -s /etc/ssl/certs/ca-certificates.crt
 ENTRYPOINT []
 USER postgres
