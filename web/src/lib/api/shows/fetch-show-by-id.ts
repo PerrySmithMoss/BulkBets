@@ -10,6 +10,10 @@ import { API_ROUTES } from "../constants";
 import { ShowDetailsResponse } from "@/types/api/show/show-details-response";
 
 export const fetchShowById = async (id: number) => {
+  if (!Number.isSafeInteger(id) || id <= 0) {
+    return { data: null, error: "Invalid show id" };
+  }
+
   try {
     const authCookies = await getAuthCookies();
     const cookieHeader = formatCookieHeader(authCookies);
