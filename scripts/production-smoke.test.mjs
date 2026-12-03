@@ -9,6 +9,21 @@ const deployment = "https://bulkbets-fixture-perrysmithmoss-projects.vercel.app"
 const hostname = new URL(deployment).hostname;
 const healthBody = "A-OK!";
 
+test("the release image waits for the fixture check on the candidate revision", () => {
+  const pipeline = readFileSync(new URL("../.github/workflows/pipeline.yaml", import.meta.url), "utf8");
+  const fixture = pipeline.match(/^  maintenance-fixture:\n([\s\S]*?)(?=^  \S)/m)?.[1];
+  const publish = pipeline.match(/^  build-and-push-image:\n([\s\S]*?)(?=^  \S)/m)?.[1];
+  assert.ok(fixture);
+  assert.ok(publish);
+  assert.doesNotMatch(fixture, /^    if:/m);
+  assert.ok(fixture.includes("ref: ${{ github.event.pull_request.head.sha || github.sha }}"));
+  assert.match(fixture, /git archive HEAD \| docker run/);
+  assert.match(publish, /^    needs: \[e2e, maintenance-fixture\]$/m);
+  const condition = publish.match(/^    if:([^\n]*\n(?:^      .+\n)*)/m)?.[1];
+  assert.ok(condition);
+  assert.doesNotMatch(condition, /always\(|failure\(|cancelled\(/);
+});
+
 test("the VPS deployment and smoke use a distinct environment from Vercel", () => {
   const pipeline = readFileSync(new URL("../.github/workflows/pipeline.yaml", import.meta.url), "utf8");
   const smoke = readFileSync(new URL("../.github/workflows/production-smoke.yml", import.meta.url), "utf8");
