@@ -422,7 +422,7 @@ test("show service failure displays a useful retry and recovers", async ({
     ).toBeVisible();
   } finally {
     if (socket) process.kill(pid, "SIGCONT");
-    else compose(["start", "api"]);
+    else execFileSync("docker", ["start", "bulkbets-e2e-api-1"]);
   }
   await expect
     .poll(async () => {
