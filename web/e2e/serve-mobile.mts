@@ -19,8 +19,10 @@ createServer(async (req, res) => {
   const requestUrl = req.url ?? "/";
   if (requestUrl.startsWith("/api/")) {
     const upstream = proxyRequest(
-      `http://127.0.0.1:18080${requestUrl}`,
       {
+        hostname: "127.0.0.1",
+        port: 18080,
+        path: requestUrl,
         method: req.method ?? "GET",
         headers: { ...req.headers, origin: "http://127.0.0.1:3101" },
       },

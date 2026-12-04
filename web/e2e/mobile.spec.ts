@@ -1,5 +1,14 @@
 import { test, expect } from "@playwright/test";
 
+test("Expo fixture forwards API health and serves the mobile app", async ({ page, request }) => {
+  const health = await request.get("/api/v1/health");
+  expect(health.ok()).toBe(true);
+  expect(await health.text()).toBe("A-OK!");
+
+  await page.goto("/");
+  await expect(page.getByText("Bodybuilding markets", { exact: true })).toBeVisible();
+});
+
 test("Expo connects guest betting, wallet transfers, results and history", async ({
   page,
 }, testInfo) => {
