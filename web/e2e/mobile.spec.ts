@@ -1,5 +1,14 @@
 import { test, expect } from "@playwright/test";
 
+test("Expo fixture forwards API health and serves the mobile app", async ({ page, request }) => {
+  const health = await request.get("/api/v1/health");
+  expect(health.ok()).toBe(true);
+  expect(await health.text()).toBe("A-OK!");
+
+  await page.goto("/");
+  await expect(page.getByText("Bodybuilding markets", { exact: true })).toBeVisible();
+});
+
 test("Expo connects guest betting, wallet transfers, results and history", async ({
   page,
 }, testInfo) => {
@@ -115,19 +124,39 @@ test("Expo registration, logout and password login keep a virtual account", asyn
   await expect(
     page.getByRole("button", { name: /£1000.00 · Account/ }),
   ).toBeVisible();
+  const registeredProfile = await page.request.get("/api/v1/users/me");
+  expect(registeredProfile.ok()).toBe(true);
+  const { data: registeredUser } = await registeredProfile.json();
+  expect(registeredUser).toMatchObject({ id: expect.any(String), email });
+
   await page.getByRole("button", { name: /£1000.00 · Account/ }).click();
   await page.getByRole("button", { name: "Log out", exact: true }).click();
   await expect(
     page.getByRole("button", { name: "Try demo", exact: true }),
   ).toBeVisible();
+  expect((await page.request.get("/api/v1/users/me")).status()).toBe(401);
+
   await page.getByRole("button", { name: "Log in", exact: true }).click();
   await page
     .getByRole("button", { name: "Already have an account?", exact: true })
     .click();
+  await page.getByLabel("Email", { exact: true }).fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  const loginResponse = page.waitForResponse(
+    (response) =>
+      new URL(response.url()).pathname === "/api/v1/auth/login" &&
+      response.request().method() === "POST",
+  );
   await page
     .getByRole("button", { name: "Log in to account", exact: true })
     .click();
+  expect((await loginResponse).ok()).toBe(true);
   await expect(
     page.getByRole("button", { name: /£1000.00 · Account/ }),
   ).toBeVisible();
+  const signedInProfile = await page.request.get("/api/v1/users/me");
+  expect(signedInProfile.ok()).toBe(true);
+  expect(await signedInProfile.json()).toMatchObject({
+    data: { id: registeredUser.id, email },
+  });
 });
