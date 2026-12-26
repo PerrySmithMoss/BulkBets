@@ -25,7 +25,7 @@ The revision label is consistency checking, not signed provenance.
 
 Build the two host executables from a clean, reviewed checkout in a trusted
 build environment. Use the Go version pinned in `deploy/restricted/go.mod`
-(Go 1.27.3). From the repository root:
+(Go 1.27.5). From the repository root:
 
 ```sh
 artifacts=$(mktemp -d)

@@ -1,3 +1,3 @@
 module github.com/PerrySmithMoss/BulkBets/deploy/restricted
 
-go 1.27.3
+go 1.27.5
