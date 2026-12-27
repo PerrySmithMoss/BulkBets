@@ -35,11 +35,11 @@ test("the VPS deployment and smoke use a distinct environment from Vercel", () =
   assert.ok(smoke.includes('"$api_run" != "$EVENT_RUN"'));
 });
 
-test("the hosted reporter publishes failure only for an actual failed probe", () => {
+test("the hosted reporter describes the state it publishes for each job and probe outcome", () => {
   const workflow = readFileSync(new URL("../.github/workflows/production-smoke.yml", import.meta.url), "utf8");
   const script = workflow.split("      - name: Record the result for this deployment\n")[1].split("        run: |\n")[1];
   assert.ok(script);
-  const ghFixture = 'gh() { for arg in "$@"; do case "$arg" in state=*) printf "%s" "$arg" >&2;; esac; done; }\n';
+  const ghFixture = 'gh() { for arg in "$@"; do case "$arg" in state=*|description=*) printf "%s\\n" "$arg" >&2;; esac; done; }\n';
   for (const [JOB, PROBE, state] of [
     ["success", "success", "success"],
     ["failure", "failure", "failure"],
@@ -52,7 +52,10 @@ test("the hosted reporter publishes failure only for an actual failed probe", ()
       encoding: "utf8",
     });
     assert.equal(result.status, 0, result.stderr);
-    assert.equal(result.stderr, "state=" + state);
+    assert.deepEqual(result.stderr.trimEnd().split("\n").sort(), [
+      "description=Public release smoke: " + state,
+      "state=" + state,
+    ]);
   }
 });
 
