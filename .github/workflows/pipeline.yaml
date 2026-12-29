@@ -53,7 +53,7 @@ jobs:
           path: npm-audits
       - name: Check dependency vulnerabilities
         run: |
-          node security/picomatch.mjs audit npm web --omit=dev --audit-level=high
+          node security/picomatch.mjs audit npm web --audit-level=high
           node security/picomatch.mjs audit npm mobile --omit=dev --audit-level=high
           cd server
           go run golang.org/x/vuln/cmd/govulncheck@v1.9.0 ./...

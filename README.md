@@ -157,7 +157,7 @@ and Expo's connected betting, wallet, results and private-event journeys. Screen
 traces are saved in `web/test-results`; open the report with `npx playwright show-report`.
 Browser tests of Expo web and native bundle exports do not establish native device E2E.
 
-## Dependency upgrade notes (2026-11-05)
+## Dependency upgrade notes
 
 - Expo SDK 58.0.23 expects React and React DOM 19.3.0, Worklets 0.13.0
   and Safe Area Context 5.11.x. Use `npx expo install --check` in `mobile` to
@@ -169,9 +169,13 @@ Browser tests of Expo web and native bundle exports do not establish native devi
 - The Go vulnerability scan is clean after updating `golang.org/x/crypto`
   to the first revision listed as fixed for the OpenPGP module advisory. The API
   does not import OpenPGP. [GO-2026-5932](https://pkg.go.dev/vuln/GO-2026-5932)
-- Web and mobile npm audits are clean, including development dependencies.
-  Mobile pins `glob@14.0.4` and `minimatch@11.0.5` through overrides scoped to
-  the locked Expo CLI, Expo Fingerprint and TypeScript ESLint parser versions.
+- CI and the maintenance fixture check high and critical npm findings in the
+  full web tree, including Vite, and in the mobile production tree. CI also
+  archives both full reports. Run `npm --prefix web audit --include=dev` and
+  `npm --prefix mobile audit --include=dev` to review every severity locally.
+- Mobile uses overrides for `glob@14.0.6` and `minimatch@11.0.10` in Expo and
+  the TypeScript ESLint parser. Both Expo consumers of `node-forge` allow the
+  locked 1.5.0 release without an override.
   Recheck these overrides when updating their parent packages and remove them
   once the resolved tree is clean without them.
   [Glob advisory](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4)
