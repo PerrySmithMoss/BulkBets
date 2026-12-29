@@ -31,7 +31,7 @@ export EXPO_PUBLIC_API_URL=http://127.0.0.1:18080/api/v1
 npm --prefix web ci
 npm --prefix mobile ci
 node --test scripts/production-smoke.test.mjs scripts/production-promotion.test.mjs security/picomatch.test.mjs
-node security/picomatch.mjs audit npm web --omit=dev --audit-level=high
+node security/picomatch.mjs audit npm web --audit-level=high
 node security/picomatch.mjs audit npm mobile --omit=dev --audit-level=high
 npm --prefix web run lint
 npm --prefix web run typecheck
